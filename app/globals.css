@@ -40,10 +40,7 @@ body {
   inset: 0;
   z-index: 1;
   content: "";
-  background:
-    radial-gradient(circle at 52% 58%, rgba(255, 190, 205, 0.13), transparent 21%),
-    radial-gradient(circle at 52% 76%, rgba(255, 255, 255, 0.16), transparent 18%),
-    linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0) 86%, #000000 100%);
+  background: linear-gradient(180deg, #0008, transparent 14%, transparent 90%, #0009);
   pointer-events: none;
 }
 
@@ -104,7 +101,7 @@ body {
   top: 50%;
   z-index: 2;
   margin: 0;
-  color: rgba(252, 248, 244, 0.9);
+  color: #f5dfba;
   font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive;
   font-size: clamp(17px, 2.15vw, 28px);
   font-style: italic;
@@ -112,8 +109,8 @@ body {
   line-height: 1;
   letter-spacing: 0;
   text-shadow:
-    0 0 6px rgba(255, 255, 255, 0.38),
-    0 0 16px rgba(255, 180, 198, 0.22);
+    0 1px 4px #000c,
+    0 0 18px #ddac6159;
   transform: translateY(-50%);
   white-space: nowrap;
 }
@@ -180,9 +177,10 @@ body {
   }
 
   .christmas-script {
-    top: 46%;
-    left: 12px;
+    top: max(18px, env(safe-area-inset-top));
+    left: 50%;
     font-size: 18px;
+    transform: translateX(-50%);
   }
 }
 

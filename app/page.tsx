@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { createWoodlandTree } from "./woodland-tree";
 
 type TreeParticle = {
   height: number;
@@ -592,6 +593,9 @@ export default function Home() {
     let animation = 0;
     let frame = 0;
     let revealStartedAt: number | undefined;
+    let woodland: ReturnType<typeof createWoodlandTree> | null | undefined;
+    let requestedWoodland = false;
+    let disposed = false;
     let width = 0;
     let height = 0;
     let rotation = 0;
@@ -617,6 +621,7 @@ export default function Home() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      woodland?.resize(width, height, dpr);
       snowParticles = createSnowParticles(Math.max(360, Math.floor((width * height) / 1800)), width, height);
     };
 
@@ -625,6 +630,7 @@ export default function Home() {
     };
 
     const startRotation = (event: PointerEvent) => {
+      if (!surpriseActiveRef.current) return;
       isDragging = true;
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
@@ -709,10 +715,24 @@ export default function Home() {
       }
       ctx.clearRect(0, 0, width, height);
 
-      ctx.fillStyle = "#020403";
+      ctx.fillStyle = woodland && surpriseActiveRef.current ? "#080f12" : "#020403";
       ctx.fillRect(0, 0, width, height);
 
       if (surpriseActiveRef.current) revealStartedAt ??= now;
+      if (revealStartedAt !== undefined && !requestedWoodland) {
+        requestedWoodland = true;
+        import("./woodland-tree").then(({ createWoodlandTree }) => {
+          if (disposed) return;
+          woodland = createWoodlandTree();
+          woodland.resize(width, height, window.devicePixelRatio || 1);
+          revealStartedAt = performance.now();
+        }).catch(() => {
+          if (!disposed) {
+            woodland = null;
+            revealStartedAt = performance.now();
+          }
+        });
+      }
       const elapsed = revealStartedAt === undefined ? -1 : (now - revealStartedAt) / 1000;
       const treeProgress = clamp(elapsed / 2.4, 0, 1);
       const decorProgress = clamp((elapsed - 2.4) / 2.3, 0, 1);
@@ -743,7 +763,7 @@ export default function Home() {
       const basePoint = projectPoint(0, 0, 0);
       const corePoint = projectPoint(0, -treeHeight * 0.34 * treeProgress, 0);
 
-      if (treeProgress > 0) {
+      if (woodland === null && treeProgress > 0) {
         drawGlow(ctx, cx, corePoint.y, baseRadius * treeProgress, "rgba(39,151,76,0.25)");
       }
 
@@ -762,7 +782,22 @@ export default function Home() {
         ctx.fill();
       }
 
-      if (elapsed < 0) {
+      if (elapsed < 0 || woodland === undefined) {
+        animation = window.requestAnimationFrame(drawScene);
+        return;
+      }
+
+      const drawFlight = () => {
+        const pass = Math.floor(flightProgress);
+        if (pass >= 0 && pass < santaPasses) {
+          drawSantaFlight(ctx, width, height, flightProgress - pass, pass % 2 === 0 ? 1 : -1);
+        }
+      };
+
+      if (woodland) {
+        woodland.render(elapsed, treeProgress, decorProgress, starProgress, rotation, pitch, reduceMotion);
+        ctx.drawImage(woodland.canvas, 0, 0, width, height);
+        drawFlight();
         animation = window.requestAnimationFrame(drawScene);
         return;
       }
@@ -868,12 +903,7 @@ export default function Home() {
         drawPresents(ctx, baseRadius, scale, projectPoint);
       }
 
-      if (flightProgress >= 0) {
-        const pass = Math.floor(flightProgress);
-        if (pass < santaPasses) {
-          drawSantaFlight(ctx, width, height, flightProgress - pass, pass % 2 === 0 ? 1 : -1);
-        }
-      }
+      drawFlight();
 
       animation = window.requestAnimationFrame(drawScene);
     };
@@ -889,6 +919,8 @@ export default function Home() {
     canvas.addEventListener("lostpointercapture", cancelCapturedRotation);
 
     return () => {
+      disposed = true;
+      woodland?.dispose();
       window.cancelAnimationFrame(animation);
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", rotateWithKeyboard);
@@ -906,7 +938,7 @@ export default function Home() {
       <canvas ref={canvasRef} className="particle-canvas" aria-label="Drag left or right to spin the particle Christmas tree; drag upward for a limited top view" tabIndex={0} />
       {surpriseRevealed ? (
         <>
-          <h1 className="sr-only">Merry Christmas particle tree</h1>
+          <h1 className="sr-only">Merry Christmas woodland tree</h1>
           <p className="christmas-script">Merry Christmas</p>
           {needsMusicStart && (
             <button className="music-start-prompt" type="button" onClick={startMusic}>Resume music</button>
