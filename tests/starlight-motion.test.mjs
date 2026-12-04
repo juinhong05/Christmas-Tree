@@ -28,9 +28,3 @@ test("the snow clearing remains hidden through the starburst", () => {
   assert.equal(treeMotion(clearingArrival).burst, 1);
   assert.equal(treeMotion(clearingArrival).clearing, true);
 });
-
-test("the aura arrives with the stardust and settles at full strength", () => {
-  assert.equal(treeMotion(2.8).aura, 0);
-  assert.ok(treeMotion(4.35).aura > 0 && treeMotion(4.35).aura < 1);
-  assert.equal(treeMotion(treeComplete).aura, 1);
-});

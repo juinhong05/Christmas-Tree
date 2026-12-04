@@ -15,7 +15,6 @@ export function treeMotion(seconds: number) {
     trace: 1 - ease((seconds - 3.34) / 0.7),
     gathering: ease((seconds - 3.23) / 0.43) * (1 - ease((seconds - 5.49) / 1.54)),
     growth: ease((seconds - 5.28) / 2.77),
-    aura: ease((seconds - 3.45) / 2.2),
     star: ease((seconds - starArrival) / (treeComplete - starArrival)),
     burst: seconds >= clearingArrival ? 1 : unit((seconds - starArrival) / 1.07),
     clearing: seconds >= clearingArrival,

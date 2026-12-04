@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createAurora } from "./aurora";
 import { clearingArrival, cometPoint, treeMotion, treeTip } from "./starlight-motion";
 import type { createWoodlandTree } from "./woodland-tree";
 
@@ -198,26 +199,6 @@ function drawStarlight(
   );
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  if (motion.aura > 0) {
-    const height = Math.max(motion.growth, motion.gathering * 0.28);
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 52; i++) {
-        const t = i / 52;
-        if (t > height) break;
-        const a = side * radius * (0.96 * Math.pow(1 - t, 0.88) + 0.06 + 0.08 * Math.sin(t * 14 - (still ? 1 : time) * 0.72 + side));
-        const center = project(a, -treeHeight * t, -radius * 0.48);
-        const next = project(a, -treeHeight * (i + 1) / 52, -radius * 0.48);
-        const width = Math.max(1, radius * (0.33 - t * 0.18) * center.perspective);
-        const fade = Math.min(1, t * 7, (1 - t) * 3.2, (height - t) * 8);
-        const veil = ctx.createLinearGradient(center.x - width, 0, center.x + width, 0);
-        veil.addColorStop(0, "rgba(222,225,229,0)");
-        veil.addColorStop(0.52, `rgba(222,225,229,${motion.aura * fade * 0.13})`);
-        veil.addColorStop(1, "rgba(222,225,229,0)");
-        ctx.fillStyle = veil;
-        ctx.fillRect(center.x - width, next.y, 2 * width, center.y - next.y + 0.5);
-      }
-    }
-  }
   if (motion.trace > 0) {
     const head = Math.min(3.34, time);
     const length = Math.min(2.61, head);
@@ -416,6 +397,7 @@ export default function Home() {
     const treeParticles = createTreeParticles(7600);
     const ringParticles = createRingParticles(3300);
     let snowParticles: SnowParticle[] = [];
+    let aurora: ReturnType<typeof createAurora>;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -540,6 +522,10 @@ export default function Home() {
       }
       const elapsed = revealStartedAt === undefined ? -1 : (now - revealStartedAt) / 1000;
       const treeTime = reduceMotion ? Math.max(elapsed, clearingArrival) : elapsed;
+      if (elapsed >= 0 && woodland !== undefined) {
+        aurora ??= createAurora();
+        aurora?.draw(ctx, width, height, elapsed, reduceMotion);
+      }
 
       const cx = width * 0.515;
       const baseY = height * 0.82;
