@@ -141,7 +141,8 @@ body {
   grid-row: 3;
   align-self: end;
   max-width: 100%;
-  margin-bottom: max(16px, env(safe-area-inset-bottom));
+  margin-bottom: max(clamp(24px, 5vh, 48px), env(safe-area-inset-bottom));
+  font-family: "Segoe UI", system-ui, sans-serif;
   pointer-events: auto;
   transform: none;
 }
