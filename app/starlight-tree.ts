@@ -11,6 +11,54 @@ function randomSource() {
   };
 }
 
+function makeTreeAura(side: number) {
+  const geometry = new THREE.PlaneGeometry(1, 1, 1, 64);
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: { time: { value: 0 }, strength: { value: 0 }, height: { value: 0 }, side: { value: side } },
+    vertexShader: `
+      uniform float time, side;
+      varying vec2 cloth;
+      void main() {
+        cloth = uv;
+        float h = uv.y;
+        float drift = sin(h * 14. - time * .72 + side * .9) * .19
+                    + sin(h * 25. + time * .36) * .08;
+        float spread = 2.14 * pow(1. - h, .88);
+        float width = 1.57 - h * .89;
+        float x = side * (spread + .13 + drift) + (uv.x - .5) * width;
+        vec3 p = vec3(x, .15 + h * 5.69, -1.08 - .38 * sin(h * 3.14159) - side * .13);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+      }
+    `,
+    fragmentShader: `
+      uniform float time, strength, height, side;
+      varying vec2 cloth;
+      void main() {
+        float u = cloth.x;
+        float v = cloth.y;
+        float shift = .11 * sin(v * 18. - time * .83 + side);
+        float primary = u - (.46 + shift);
+        float secondary = u - (.66 - shift * .75);
+        float veil = exp(-17. * primary * primary);
+        float fold = exp(-110. * secondary * secondary) * .31;
+        float edge = smoothstep(0., .18, u) * (1. - smoothstep(.83, 1., u));
+        float taper = smoothstep(0., .14, v) * (1. - smoothstep(.68, 1., v));
+        float lift = 1. - smoothstep(height - .15, height + .02, v);
+        float glimmer = .76 + .24 * sin(v * 26. - time * 1.2 + side * 1.4);
+        gl_FragColor = vec4(vec3(.78, .79, .80), (veil + fold) * edge * taper * lift * glimmer * strength * .18);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -3;
+  return mesh;
+}
+
 function particleField(capacity: number, kind: number) {
   const geometry = new THREE.BufferGeometry();
   const position = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3);
@@ -84,6 +132,9 @@ function particleField(capacity: number, kind: number) {
         vec3 ice = vec3(.28, .54, .91);
         vec3 white = vec3(1.0, .99, .93);
         vec3 tint = mix(ice, white, .31 + .55 * height + .10 * flare);
+        if (kind < .5) {
+          tint = mix(tint, vec3(.27, .54, 1.), .31 - height * .17);
+        }
         gl_FragColor = vec4(tint, light * opacity * alpha);
         #include <colorspace_fragment>
       }
@@ -97,6 +148,8 @@ function particleField(capacity: number, kind: number) {
 export function makeStarlightTree() {
   const random = randomSource();
   const group = new THREE.Group();
+  const particles = new THREE.Group();
+  const aura = [makeTreeAura(-1), makeTreeAura(1)];
   const tree = particleField(31700, 0);
   const coils = particleField(5500, 0);
   const dust = particleField(7300, 1);
@@ -104,7 +157,8 @@ export function makeStarlightTree() {
   const star = particleField(1, 3);
   const trace = particleField(1080, 4);
   const fields = [tree, coils, dust, halo, star, trace];
-  group.add(...fields.map((field) => field.points));
+  particles.add(...fields.map((field) => field.points));
+  group.add(...aura, particles);
 
   const capacity = tree.position.count;
   for (let i = 0; i < capacity; i++) {
@@ -171,7 +225,13 @@ export function makeStarlightTree() {
     },
     render(seconds: number, rotation: number, still: boolean) {
       const t = treeMotion(seconds);
-      group.rotation.y = rotation;
+      particles.rotation.y = rotation;
+      for (const veil of aura) {
+        veil.visible = t.aura > 0;
+        veil.material.uniforms.time.value = still ? 1 : seconds;
+        veil.material.uniforms.strength.value = t.aura;
+        veil.material.uniforms.height.value = Math.max(t.growth, t.gathering * .28);
+      }
       for (const field of fields) field.material.uniforms.time.value = still ? 1 : seconds;
       tree.points.visible = t.growth > 0;
       tree.material.uniforms.growth.value = t.growth;

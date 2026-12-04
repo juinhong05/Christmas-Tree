@@ -198,6 +198,26 @@ function drawStarlight(
   );
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
+  if (motion.aura > 0) {
+    const height = Math.max(motion.growth, motion.gathering * 0.28);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 52; i++) {
+        const t = i / 52;
+        if (t > height) break;
+        const a = side * radius * (0.96 * Math.pow(1 - t, 0.88) + 0.06 + 0.08 * Math.sin(t * 14 - (still ? 1 : time) * 0.72 + side));
+        const center = project(a, -treeHeight * t, -radius * 0.48);
+        const next = project(a, -treeHeight * (i + 1) / 52, -radius * 0.48);
+        const width = Math.max(1, radius * (0.33 - t * 0.18) * center.perspective);
+        const fade = Math.min(1, t * 7, (1 - t) * 3.2, (height - t) * 8);
+        const veil = ctx.createLinearGradient(center.x - width, 0, center.x + width, 0);
+        veil.addColorStop(0, "rgba(222,225,229,0)");
+        veil.addColorStop(0.52, `rgba(222,225,229,${motion.aura * fade * 0.13})`);
+        veil.addColorStop(1, "rgba(222,225,229,0)");
+        ctx.fillStyle = veil;
+        ctx.fillRect(center.x - width, next.y, 2 * width, center.y - next.y + 0.5);
+      }
+    }
+  }
   if (motion.trace > 0) {
     const head = Math.min(3.34, time);
     const length = Math.min(2.61, head);
@@ -230,8 +250,8 @@ function drawStarlight(
     const pulse = 0.62 + 0.38 * Math.sin((still ? 0 : time) * 3.5 + point.twinkle);
     const size = Math.max(0.45, point.size * scale) * p.perspective;
     ctx.fillStyle = point.tone > 0.7
-      ? `rgba(228,242,255,${point.alpha * pulse * edge})`
-      : `rgba(142,186,255,${point.alpha * pulse * edge * 0.79})`;
+      ? `rgba(213,235,255,${point.alpha * pulse * edge})`
+      : `rgba(116,169,255,${point.alpha * pulse * edge * 0.79})`;
     ctx.fillRect(p.x, p.y, size, size);
   }
   if (motion.burst > 0 && motion.burst < 1 && !still) {
