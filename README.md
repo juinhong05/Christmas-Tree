@@ -14,7 +14,7 @@ The `main` branch is connected to Vercel, so pushes to GitHub automatically upda
 
 ## Highlights
 
-- The page opens with snowfall and a **Tap for Christmas surprise** ornament. Tap it to build a solid, layered evergreen from the ground up, then watch the lights spiral around it and a softly glowing gold star appear.
+- The page opens with a Christmas greeting and snowfall. Select **Tap here for Christmas surprise** to build a solid, layered evergreen from the ground up, then watch the lights spiral around it and a softly glowing gold star appear.
 - Falling snow, sparkling branch lights, and animated rings around the base.
 - Left and right drag controls to spin the scene, plus a capped upward view to look over the rings without losing the tree.
 - Background music that starts automatically when allowed by the browser.

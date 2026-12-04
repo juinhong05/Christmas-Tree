@@ -901,16 +901,28 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="particle-stage" aria-label="Christmas tree scene" onClick={surpriseRevealed ? undefined : revealSurprise}>
+    <main className={surpriseRevealed ? "particle-stage" : "particle-stage is-awaiting-surprise"} aria-label="Christmas tree scene">
       <audio ref={audioRef} src="/last-christmas.mp3" loop preload="auto" />
       <canvas ref={canvasRef} className="particle-canvas" aria-label="Drag left or right to spin the particle Christmas tree; drag upward for a limited top view" tabIndex={0} />
-      {surpriseRevealed && <p className="christmas-script">Merry Christmas</p>}
-      {needsMusicStart && (
-        <button className={surpriseRevealed ? "music-start-prompt" : "music-start-prompt music-start-prompt--centered"} type="button" onClick={surpriseRevealed ? startMusic : undefined}>
-          <span>{surpriseRevealed ? "Resume music" : "Tap for Christmas surprise"}</span>
-        </button>
+      {surpriseRevealed ? (
+        <>
+          <h1 className="sr-only">Merry Christmas particle tree</h1>
+          <p className="christmas-script">Merry Christmas</p>
+          {needsMusicStart && (
+            <button className="music-start-prompt" type="button" onClick={startMusic}>Resume music</button>
+          )}
+        </>
+      ) : (
+        <div className="christmas-intro">
+          <header className="christmas-intro-copy">
+            <h1>Merry Christmas</h1>
+            <p>May your Christmas be filled with warmth, laughter, and a little magic.</p>
+          </header>
+          <button className="music-start-prompt christmas-intro-action" type="button" onClick={revealSurprise}>
+            Tap here for Christmas surprise
+          </button>
+        </div>
       )}
-      <h1 className="sr-only">Merry Christmas particle tree</h1>
     </main>
   );
 }
