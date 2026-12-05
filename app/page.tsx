@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createAurora } from "./aurora";
 import { clearingArrival, cometPoint, treeMotion, treeTip } from "./starlight-motion";
+import { boughRadius, heartHeight, heartPoint, ribbonPoint, treeBase, treeLength, treeRadius } from "./starlight-shape";
 import type { createWoodlandTree } from "./woodland-tree";
 
 type TreeParticle = {
@@ -13,6 +14,7 @@ type TreeParticle = {
   alpha: number;
   twinkle: number;
   tone: number;
+  ribbon: boolean;
 };
 
 type RingParticle = {
@@ -56,100 +58,24 @@ function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: n
 type ScenePoint = { x: number; y: number; z: number; perspective: number };
 type ProjectPoint = (x: number, y: number, z: number) => ScenePoint;
 
-function fillFace(ctx: CanvasRenderingContext2D, points: ScenePoint[], color: string) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-  for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawPresents(
-  ctx: CanvasRenderingContext2D,
-  baseRadius: number,
-  treeScale: number,
-  project: ProjectPoint,
-) {
-  const gifts = [
-    { x: -0.64, z: 0.32, color: "#b42e45", ribbon: "#ffe39e" },
-    { x: -0.34, z: 0.52, color: "#37659c", ribbon: "#e7f4ff" },
-    { x: 0.27, z: 0.57, color: "#ae4238", ribbon: "#ffe39e" },
-    { x: 0.60, z: 0.39, color: "#714582", ribbon: "#fbe9fa" },
-  ];
-
-  const boxes = [];
-  for (let index = 0; index < 12; index++) {
-    const i = index % gifts.length;
-    const pass = Math.floor(index / gifts.length);
-    const gift = gifts[i];
-    const groundX = (gift.x + Math.sin(index * 2.6) * 0.10 + (pass - 1) * 0.13) * baseRadius;
-    const groundZ = (gift.z + pass * 0.17) * baseRadius;
-    const landing = project(groundX, 0, groundZ);
-    const size = (19 + index * 7 % 17) * Math.max(0.57, treeScale);
-    boxes.push({ index, gift, landing, groundX, groundZ, size });
-  }
-
-  boxes.sort((a, b) => a.landing.z - b.landing.z);
-  for (const { index, gift, landing, groundX, groundZ, size } of boxes) {
-    const yaw = 0.27 + Math.sin(index * 2.1) * 0.58;
-    const depth = size * (0.71 + index % 3 * 0.1);
-    const tall = size * (0.62 + index % 4 * 0.11);
-    const point = (u: number, v: number, w: number) => {
-      const dx = u * size;
-      const dz = w * depth;
-      return project(groundX + dx * Math.cos(yaw) - dz * Math.sin(yaw), -v * tall,
-        groundZ + dx * Math.sin(yaw) + dz * Math.cos(yaw));
-    };
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.beginPath();
-    ctx.ellipse(landing.x + size * 0.1, landing.y - size * 0.04, size * 0.73, size * 0.22, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const sides = [
-      { map: (u: number, v: number) => point(u, v + 0.5, 0.5), shade: "#00000020" },
-      { map: (u: number, v: number) => point(u, v + 0.5, -0.5), shade: "#00000045" },
-      { map: (u: number, v: number) => point(0.5, v + 0.5, u), shade: "#00000045" },
-      { map: (u: number, v: number) => point(-0.5, v + 0.5, u), shade: "#00000045" },
-      { map: (u: number, v: number) => point(u, 1, v), shade: "#ffffff27" },
-    ];
-    sides.sort((a, b) => a.map(0, 0).z - b.map(0, 0).z);
-    for (const { map, shade } of sides) {
-      const face = (u0: number, v0: number, u1: number, v1: number) =>
-        [map(u0, v0), map(u1, v0), map(u1, v1), map(u0, v1)];
-      const panel = face(-0.5, -0.5, 0.5, 0.5);
-      fillFace(ctx, panel, gift.color);
-      fillFace(ctx, panel, shade);
-      fillFace(ctx, face(-0.07, -0.5, 0.07, 0.5), gift.ribbon);
-      if (shade === "#ffffff27") fillFace(ctx, face(-0.5, -0.07, 0.5, 0.07), gift.ribbon);
-    }
-    const bow = point(0, 1, 0);
-    const left = point(-0.31, 1.19, 0.02);
-    const right = point(0.29, 1.22, -0.02);
-    ctx.strokeStyle = gift.ribbon;
-    ctx.lineWidth = Math.max(1, size * 0.07);
-    ctx.beginPath();
-    ctx.moveTo(bow.x, bow.y);
-    ctx.bezierCurveTo(left.x, left.y + size * 0.14, left.x, left.y - size * 0.10, bow.x, bow.y);
-    ctx.bezierCurveTo(right.x, right.y - size * 0.10, right.x, right.y + size * 0.14, bow.x, bow.y);
-    ctx.stroke();
-  }
-}
-
 function createTreeParticles(count: number): TreeParticle[] {
   return Array.from({ length: count }, (_, i) => {
-    const wire = i > count * 0.76;
-    const height = random(0.018, 1);
-    const angle = wire
-      ? height * Math.PI * (i % 3 ? 68 : 14.5) + Math.sin(height * 39) * 0.14
-      : random(0, Math.PI * 2);
-    const cone = Math.pow(1 - height, 0.86);
+    const ribbon = i > count * 0.79;
+    const rim = !ribbon && i > count * 0.59;
+    const h = rim
+      ? clamp((Math.floor(random(0, 7)) + 0.16 + random(-0.19, 0.19)) / 7.1, 0, 1)
+      : Math.pow(Math.random(), 1.36);
+    const spiral = ribbon ? ribbonPoint(h) : null;
+    const angle = spiral?.angle ?? random(0, Math.PI * 2);
+    const spread = spiral
+      ? Math.max(0, spiral.radius + random(-0.07, 0.07))
+      : boughRadius(h, angle) * (rim ? random(0.80, 1.04) : Math.pow(Math.random(), 0.37));
     return {
-      height, angle,
-      radius: cone * (wire
-        ? random(0.95, 1.13)
-        : Math.pow(Math.random(), 0.37) * (0.95 + 0.12 * Math.cos(height * 65 + angle))),
-      size: random(0.24, 0.95),
-      alpha: wire ? random(0.26, 0.61) : random(0.12, 0.51),
+      height: clamp(((spiral?.y ?? treeBase + h * treeLength) + random(-0.063, 0.063)) / treeTip, 0, 1),
+      angle, ribbon,
+      radius: spread / treeRadius,
+      size: ribbon ? random(0.65, 1.18) : random(0.24, 0.95),
+      alpha: ribbon ? random(0.52, 0.88) : random(0.12, 0.46),
       twinkle: random(0, Math.PI * 2),
       tone: random(0, 1),
     };
@@ -230,7 +156,9 @@ function drawStarlight(
     const p = project(Math.cos(a) * r, -treeHeight * (point.height - (1 - edge) * 0.08), Math.sin(a) * r);
     const pulse = 0.62 + 0.38 * Math.sin((still ? 0 : time) * 3.5 + point.twinkle);
     const size = Math.max(0.45, point.size * scale) * p.perspective;
-    ctx.fillStyle = point.tone > 0.7
+    ctx.fillStyle = point.ribbon
+      ? `rgba(107,162,255,${point.alpha * pulse * edge})`
+      : point.tone > 0.7
       ? `rgba(213,235,255,${point.alpha * pulse * edge})`
       : `rgba(116,169,255,${point.alpha * pulse * edge * 0.79})`;
     ctx.fillRect(p.x, p.y, size, size);
@@ -242,16 +170,30 @@ function drawStarlight(
       ctx.beginPath();
       for (let i = 0; i <= 80; i++) {
         const a = i * Math.PI / 40;
-        const p = project(Math.cos(a) * r, -treeHeight, Math.sin(a) * r);
+        const p = project(Math.cos(a) * r, -treeHeight * heartHeight / treeTip, Math.sin(a) * r);
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
       ctx.stroke();
     }
   }
-  if (motion.trace > 0 || motion.star > 0) {
-    const p = motion.trace > 0 ? spin(...cometPoint(Math.min(3.34, time))) : project(0, -treeHeight, 0);
-    ctx.globalAlpha = Math.max(motion.star, motion.trace);
+  if (motion.topper > 0) {
+    const center = project(0, -treeHeight * heartHeight / treeTip, 0);
+    const size = treeHeight / treeTip * center.perspective * (0.82 + 0.18 * motion.topper);
+    const shimmerTime = still ? 1 : time;
+    for (let i = 0; i < 920; i++) {
+      const angle = i * 2.39996;
+      const seed = (i * 0.754877666) % 1;
+      const [x, y] = heartPoint(angle, i % 4 ? 0.80 + 0.20 * seed : Math.sqrt(seed));
+      const dot = Math.max(0.65, scale * (0.71 + seed * 0.81));
+      const flicker = 0.56 + 0.36 * Math.sin(i * 3 + shimmerTime * 2.8);
+      ctx.fillStyle = `rgba(119,176,255,${motion.topper * flicker})`;
+      ctx.fillRect(center.x + x * size, center.y - y * size, dot, dot);
+    }
+  }
+  if (motion.trace > 0) {
+    const p = spin(...cometPoint(Math.min(3.34, time)));
+    ctx.globalAlpha = motion.trace;
     const reach = Math.max(12, 33 * scale) * (1 + (1 - motion.burst) * 0.45);
     drawGlow(ctx, p.x, p.y, reach, "rgba(143,190,255,0.34)");
     ctx.fillStyle = "#f7fcff";
@@ -598,7 +540,6 @@ export default function Home() {
       }
 
       drawStarlight(ctx, treeParticles, treeTime, rotation, treeHeight, baseRadius, scale, projectPoint, reduceMotion);
-      if (clearingVisible) drawPresents(ctx, baseRadius, scale, projectPoint);
 
       animation = window.requestAnimationFrame(drawScene);
     };

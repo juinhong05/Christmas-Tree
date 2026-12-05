@@ -14,11 +14,11 @@ The `main` branch is connected to Vercel, so pushes to GitHub automatically upda
 
 ## Highlights
 
-- The page opens with a Christmas greeting and snowfall. Select **Tap here for Christmas surprise** to send a comet spiraling upward. It scatters into stardust, the glowing tree forms from the base up, and a starburst crowns it.
-- Drag left or right to rotate the tree, or drag up for a higher view of the spirals and wrapped gifts. A Canvas version is available when WebGL cannot start.
+- The page opens with a Christmas greeting and snowfall. Select **Tap here for Christmas surprise** to send a comet spiraling upward. It scatters into stardust, the layered blue tree gathers around a bright ribbon of light, and a sparkling heart appears on top.
+- Drag left or right to rotate the tree, or drag up for a higher view of the spirals. A Canvas version is available when WebGL cannot start.
 - Background music that starts automatically when allowed by the browser.
 - Music pauses when switching tabs, leaving the page, locking the screen, or switching away from the browser on mobile. Previously started music resumes from its paused position when the page is visible and focused again; if the browser blocks resuming, tap the prompt.
-- The snow clearing and twelve presents appear only after the starburst finishes.
+- The snow clearing appears only after the burst around the heart finishes.
 - Keyboard arrow controls for rotation and viewing angle.
 
 ## Run Locally
@@ -49,7 +49,7 @@ These tests cover background pausing, returning to the page, blocked autoplay, c
 ## Project Structure
 
 - `app/page.tsx` contains the Canvas fallback, snowfall, interaction, and audio.
-- `app/woodland-tree.ts` owns the Three.js camera, snow clearing, and gifts. `app/starlight-tree.ts` draws the comet, stardust, and particle tree.
+- `app/woodland-tree.ts` owns the Three.js camera and snow clearing. `app/starlight-tree.ts` draws the comet, stardust, and particle tree.
 - `app/globals.css` contains the full-screen scene and prompt styling.
 - `public/last-christmas.mp3` contains the background music.
 - `vite.vercel.config.ts` and `vercel.json` configure the Vercel static deployment.

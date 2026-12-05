@@ -53,96 +53,6 @@ function makeSparkles(points: number[], sizes: number[], color: string) {
   return { points: new THREE.Points(geometry, material), geometry, material };
 }
 
-function makeGifts() {
-  const group = new THREE.Group();
-  const palette = ["#97283b", "#ddcbb0", "#244b44", "#9d583f", "#c69457"];
-  const bows = ["#eec77e", "#a12938", "#dcb66e", "#f5d8a7", "#7b293a"];
-  const layouts = [
-    [-1.17, 1.0, 0.79, 0.61, 0.70, -0.29],
-    [1.14, 1.04, 0.67, 0.52, 0.69, 0.24],
-    [-0.45, 1.48, 0.53, 0.37, 0.48, 0.12],
-    [1.60, 0.48, 0.51, 0.71, 0.51, -0.29],
-    [0.32, 1.66, 0.66, 0.43, 0.53, -0.11],
-    [-1.64, 0.40, 0.47, 0.58, 0.61, 0.22],
-    [-1.26, 1.70, 0.36, 0.33, 0.37, -0.26],
-    [1.39, -0.56, 0.60, 0.47, 0.52, 0.46],
-    [-1.44, -0.62, 0.61, 0.59, 0.48, -0.44],
-    [1.21, 1.68, 0.38, 0.31, 0.37, 0.16],
-    [0.44, -1.42, 0.61, 0.57, 0.56, -0.16],
-    [-0.53, -1.43, 0.40, 0.30, 0.46, 0.26],
-  ];
-  const addBox = (to: THREE.Group, size: number[], at: number[], material: THREE.Material) => {
-    const [w, h, d] = size;
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-    mesh.position.set(at[0], at[1], at[2]);
-    to.add(mesh);
-  };
-  const giftMaterials = palette.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 }));
-  const ribbonMaterials = bows.map((color) => new THREE.MeshStandardMaterial({
-    color, roughness: 0.28, metalness: 0.38, side: THREE.DoubleSide,
-  }));
-  const shadowCanvas = document.createElement("canvas");
-  shadowCanvas.width = shadowCanvas.height = 64;
-  const paint = shadowCanvas.getContext("2d");
-  if (paint) {
-    const fade = paint.createRadialGradient(32, 32, 10, 32, 32, 32);
-    fade.addColorStop(0, "rgba(24,32,37,.5)");
-    fade.addColorStop(1, "rgba(24,32,37,0)");
-    paint.fillStyle = fade;
-    paint.fillRect(0, 0, 64, 64);
-  }
-  const shadow = new THREE.MeshBasicMaterial({
-    map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false, polygonOffset: true,
-    polygonOffsetFactor: -1, polygonOffsetUnits: -2, toneMapped: false,
-  });
-  const shadowPlane = new THREE.PlaneGeometry(1, 1);
-  for (const [i, [x, z, w, h, d, yaw]] of layouts.entries()) {
-    const box = new THREE.Group();
-    const material = giftMaterials[i % palette.length];
-    const ribbon = ribbonMaterials[i % bows.length];
-    const cap = 0.08;
-    const band = Math.min(w, d) * 0.13;
-    addBox(box, [w, h - cap / 3, d], [0, h / 2 - cap / 6, 0], material);
-    addBox(box, [w + 0.026, cap, d + 0.026], [0, h - cap / 2, 0], material);
-    addBox(box, [band, 0.006, d + 0.032], [0, h + 0.004, 0], ribbon);
-    addBox(box, [w + 0.032, 0.006, band], [0, h + 0.006, 0], ribbon);
-    for (const direction of [-1, 1]) {
-      addBox(box, [band, h, 0.006], [0, h / 2, direction * (d / 2 + 0.016)], ribbon);
-      addBox(box, [0.006, h, band], [direction * (w / 2 + 0.016), h / 2, 0], ribbon);
-      const loop = new THREE.CubicBezierCurve3(
-        new THREE.Vector3(0, h + 0.028, 0),
-        new THREE.Vector3(w * 0.52 * direction, h + 0.28, d * 0.34 * direction),
-        new THREE.Vector3(w * 0.43 * direction, h + 0.025, -d * 0.22 * direction),
-        new THREE.Vector3(0, h + 0.028, 0),
-      );
-      const vertices: number[] = [];
-      const indices: number[] = [];
-      for (let j = 0; j <= 20; j++) {
-        const p = loop.getPoint(j / 20);
-        const half = band * (0.25 + 0.31 * Math.sin(j * Math.PI / 20));
-        vertices.push(p.x, p.y - half * 0.46, p.z - half, p.x, p.y + half * 0.46, p.z + half);
-        const k = j * 2;
-        if (j < 20) indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
-      }
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-      geometry.setIndex(indices);
-      geometry.computeVertexNormals();
-      box.add(new THREE.Mesh(geometry, ribbon));
-    }
-    addBox(box, [band, 0.059, band], [0, h + 0.03, 0], ribbon);
-    box.position.set(x, 0.06, z);
-    box.rotation.y = yaw;
-    const contact = new THREE.Mesh(shadowPlane, shadow);
-    contact.rotation.x = -Math.PI / 2;
-    contact.scale.set(w * 1.7, d * 1.65, 1);
-    contact.position.set(x + 0.075, 0.058, z - 0.06);
-    contact.renderOrder = 2;
-    group.add(box, contact);
-  }
-  return group;
-}
-
 function makeClearing(random: () => number) {
   const group = new THREE.Group();
   const positions: number[] = [0, 0, 0];
@@ -172,7 +82,7 @@ function makeClearing(random: () => number) {
   snowGeometry.setIndex(indices);
   snowGeometry.computeVertexNormals();
   const ground = new THREE.Mesh(snowGeometry, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.96, transparent: true, depthWrite: false,
+    vertexColors: true, roughness: 0.96, transparent: true, depthWrite: false, opacity: 0.56,
   }));
   ground.renderOrder = 1;
   group.add(ground);
@@ -219,9 +129,8 @@ export function createWoodlandTree() {
   rim.position.set(4, 6, -5);
   scene.add(key, rim);
   const starlight = makeStarlightTree();
-  const gifts = makeGifts();
   const clearing = makeClearing(random);
-  scene.add(clearing.group, starlight.group, gifts);
+  scene.add(clearing.group, starlight.group);
   let aspect = 1;
   return {
     canvas: renderer.domElement,
@@ -237,14 +146,14 @@ export function createWoodlandTree() {
       starlight.resize(height, pixels);
     },
     render(time: number, rotation: number, pitch: number, still: boolean) {
-      starlight.render(time, rotation, still);
       clearing.specks.material.uniforms.time.value = still ? 0 : time;
-      clearing.group.visible = gifts.visible = treeMotion(time).clearing;
+      clearing.group.visible = treeMotion(time).clearing;
       const target = 2.79 - pitch * 0.32;
       const elevation = -0.05 + pitch * 0.96;
       const distance = Math.max(14.4, 9.4 / aspect);
       camera.position.set(0, target + Math.sin(elevation) * distance, Math.cos(elevation) * distance);
       camera.lookAt(0, target, 0);
+      starlight.render(time, rotation, still, camera.quaternion);
       renderer.render(scene, camera);
     },
     dispose() {
@@ -257,10 +166,7 @@ export function createWoodlandTree() {
         }
       });
       for (const geometry of geometries) geometry.dispose();
-      for (const material of materials) {
-        if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose();
-        material.dispose();
-      }
+      for (const material of materials) material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
