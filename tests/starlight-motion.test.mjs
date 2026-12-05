@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { clearingArrival, cometPoint, topperArrival, treeComplete, treeMotion, treeTip } from "../app/starlight-motion.ts";
-import { boughRadius, groundSparkle, ribbonPoint, starPoint, topperHeight } from "../app/starlight-shape.ts";
+import { boughRadius, groundSparkle, ribbonPoint, starPoint, topperHeight, treeRadius } from "../app/starlight-shape.ts";
 
 test("the comet transitions smoothly from entry into the spiral", () => {
   const entry = cometPoint(0.93999);
@@ -39,10 +39,10 @@ test("the ribbon wraps multiple times and tapers to the tree tip", () => {
   assert.ok(tip.y < topperHeight);
 });
 
-test("the star alternates five points and five notches", () => {
+test("the compact star alternates five points and five notches", () => {
   for (let i = 0; i < 10; i++) {
     const radius = Math.hypot(...starPoint(i * Math.PI / 5, 1));
-    assert.ok(Math.abs(radius - (i % 2 === 0 ? 0.52 : 0.235)) < 0.000001);
+    assert.ok(Math.abs(radius - (i % 2 === 0 ? 0.36 : 0.163)) < 0.000001);
   }
   const [, bottom] = starPoint(4 * Math.PI / 5, 1);
   assert.ok(Math.abs(topperHeight + bottom - treeTip) < 0.08);
@@ -58,4 +58,15 @@ test("ground sparkles stay low and fade toward the outside", () => {
   assert.ok(inner.opacity > outer.opacity);
   assert.ok(Math.hypot(inner.x, inner.z) < Math.hypot(outer.x, outer.z));
   assert.ok(inner.y < 0.08 && outer.y < 0.08);
+});
+
+test("loose ground sparkles remain visible beyond the tree and spiral", () => {
+  const sample = (radius) => {
+    const draws = [0.5, radius];
+    return groundSparkle(() => draws.shift() ?? 0.5, false);
+  };
+  const outside = sample(0.8);
+  assert.ok(Math.hypot(outside.x, outside.z) > treeRadius * 1.7);
+  assert.ok(outside.opacity > 0.1);
+  assert.ok(sample(0.99).opacity < outside.opacity);
 });
