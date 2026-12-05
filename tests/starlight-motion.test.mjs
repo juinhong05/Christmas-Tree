@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { clearingArrival, cometPoint, topperArrival, treeComplete, treeMotion, treeTip } from "../app/starlight-motion.ts";
-import { boughRadius, heartHeight, heartPoint, ribbonPoint } from "../app/starlight-shape.ts";
+import { boughRadius, groundSparkle, ribbonPoint, starPoint, topperHeight } from "../app/starlight-shape.ts";
 
 test("the comet transitions smoothly from entry into the spiral", () => {
   const entry = cometPoint(0.93999);
@@ -12,7 +12,7 @@ test("the comet transitions smoothly from entry into the spiral", () => {
   assert.ok(Math.abs(end[1] - treeTip) < 0.001);
 });
 
-test("the tree gathers upward after the trail, then lights its heart", () => {
+test("the tree gathers upward after the trail, then lights its star", () => {
   assert.equal(treeMotion(2.0).trace, 1);
   assert.equal(treeMotion(2.0).growth, 0);
   assert.ok(treeMotion(4.0).gathering > 0.99);
@@ -22,7 +22,7 @@ test("the tree gathers upward after the trail, then lights its heart", () => {
   assert.equal(treeMotion(treeComplete).topper, 1);
 });
 
-test("the snow clearing remains hidden through the burst", () => {
+test("the ground sparkles remain hidden through the burst", () => {
   for (const time of [0, 3.6, 6.9, topperArrival, treeComplete, clearingArrival - 0.001]) {
     assert.equal(treeMotion(time).clearing, false);
   }
@@ -36,15 +36,26 @@ test("the ribbon wraps multiple times and tapers to the tree tip", () => {
   assert.ok(foot.radius > boughRadius(0, foot.angle));
   assert.equal(tip.radius, 0);
   assert.ok(tip.angle - foot.angle > 10 * Math.PI);
-  assert.ok(tip.y < heartHeight);
+  assert.ok(tip.y < topperHeight);
 });
 
-test("the heart has mirrored lobes and a pointed base above the tree", () => {
-  const [x, y] = heartPoint(Math.PI / 3, 1);
-  const [mirrorX, mirrorY] = heartPoint(2 * Math.PI - Math.PI / 3, 1);
-  assert.ok(Math.abs(x + mirrorX) < 0.000001);
-  assert.ok(Math.abs(y - mirrorY) < 0.000001);
-  const [tipX, tipY] = heartPoint(Math.PI, 1);
-  assert.ok(Math.abs(tipX) < 0.000001);
-  assert.ok(Math.abs(heartHeight + tipY - treeTip) < 0.08);
+test("the star alternates five points and five notches", () => {
+  for (let i = 0; i < 10; i++) {
+    const radius = Math.hypot(...starPoint(i * Math.PI / 5, 1));
+    assert.ok(Math.abs(radius - (i % 2 === 0 ? 0.52 : 0.235)) < 0.000001);
+  }
+  const [, bottom] = starPoint(4 * Math.PI / 5, 1);
+  assert.ok(Math.abs(topperHeight + bottom - treeTip) < 0.08);
+});
+
+test("ground sparkles stay low and fade toward the outside", () => {
+  const sample = (position) => {
+    const draws = [position];
+    return groundSparkle(() => draws.shift() ?? 0.5, true);
+  };
+  const inner = sample(0.35);
+  const outer = sample(0.95);
+  assert.ok(inner.opacity > outer.opacity);
+  assert.ok(Math.hypot(inner.x, inner.z) < Math.hypot(outer.x, outer.z));
+  assert.ok(inner.y < 0.08 && outer.y < 0.08);
 });

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createAurora } from "./aurora";
-import { clearingArrival, cometPoint, treeMotion, treeTip } from "./starlight-motion";
-import { boughRadius, heartHeight, heartPoint, ribbonPoint, treeBase, treeLength, treeRadius } from "./starlight-shape";
+import { clearingArrival, cometPoint, ease, treeMotion, treeTip } from "./starlight-motion";
+import { boughRadius, groundSparkle, ribbonPoint, starPoint, topperHeight, treeBase, treeLength, treeRadius } from "./starlight-shape";
 import type { createWoodlandTree } from "./woodland-tree";
 
 type TreeParticle = {
@@ -15,15 +15,6 @@ type TreeParticle = {
   twinkle: number;
   tone: number;
   ribbon: boolean;
-};
-
-type RingParticle = {
-  ring: number;
-  angle: number;
-  jitterX: number;
-  jitterY: number;
-  size: number;
-  alpha: number;
 };
 
 type SnowParticle = {
@@ -80,21 +71,6 @@ function createTreeParticles(count: number): TreeParticle[] {
       tone: random(0, 1),
     };
   });
-}
-
-function createRingParticles(count: number) {
-  const particles: RingParticle[] = [];
-  for (let i = 0; i < count; i += 1) {
-    particles.push({
-      ring: Math.floor(random(0, 4)),
-      angle: random(0, Math.PI * 2),
-      jitterX: random(-1, 1),
-      jitterY: random(-1, 1),
-      size: random(0.45, 1.5),
-      alpha: random(0.38, 0.92),
-    });
-  }
-  return particles;
 }
 
 function createSnowParticles(count: number, width: number, height: number) {
@@ -170,7 +146,7 @@ function drawStarlight(
       ctx.beginPath();
       for (let i = 0; i <= 80; i++) {
         const a = i * Math.PI / 40;
-        const p = project(Math.cos(a) * r, -treeHeight * heartHeight / treeTip, Math.sin(a) * r);
+        const p = project(Math.cos(a) * r, -treeHeight * topperHeight / treeTip, Math.sin(a) * r);
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
@@ -178,13 +154,13 @@ function drawStarlight(
     }
   }
   if (motion.topper > 0) {
-    const center = project(0, -treeHeight * heartHeight / treeTip, 0);
+    const center = project(0, -treeHeight * topperHeight / treeTip, 0);
     const size = treeHeight / treeTip * center.perspective * (0.82 + 0.18 * motion.topper);
     const shimmerTime = still ? 1 : time;
     for (let i = 0; i < 920; i++) {
       const angle = i * 2.39996;
       const seed = (i * 0.754877666) % 1;
-      const [x, y] = heartPoint(angle, i % 4 ? 0.80 + 0.20 * seed : Math.sqrt(seed));
+      const [x, y] = starPoint(angle, i % 3 ? 0.83 + 0.17 * seed : Math.sqrt(seed));
       const dot = Math.max(0.65, scale * (0.71 + seed * 0.81));
       const flicker = 0.56 + 0.36 * Math.sin(i * 3 + shimmerTime * 2.8);
       ctx.fillStyle = `rgba(119,176,255,${motion.topper * flicker})`;
@@ -337,7 +313,7 @@ export default function Home() {
     const maxPitch = 0.86;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const treeParticles = createTreeParticles(7600);
-    const ringParticles = createRingParticles(3300);
+    const groundParticles = Array.from({ length: 2200 }, (_, i) => groundSparkle(Math.random, i % 5 < 2));
     let snowParticles: SnowParticle[] = [];
     let aurora: ReturnType<typeof createAurora>;
 
@@ -490,7 +466,6 @@ export default function Home() {
           perspective,
         };
       };
-      const basePoint = projectPoint(0, 0, 0);
 
       for (const flake of snowParticles) {
         if (!reduceMotion) {
@@ -521,21 +496,14 @@ export default function Home() {
 
       const clearingVisible = treeMotion(treeTime).clearing;
       if (clearingVisible) {
-        drawGlow(ctx, cx, basePoint.y - treeHeight * 0.06 * pitchCos, baseRadius * (1.08 + pitchAmount * 0.18), "rgba(255,255,255,0.34)");
-        const ringWidths = [0.55, 0.78, 1.02, 1.24];
-        for (const point of ringParticles) {
-          const wobble = Math.sin(frame / 120 + point.angle * 2 + point.ring) * 0.012;
-          const angle = point.angle + wobble + rotation * 0.18;
-          const ringWidth = width * ringWidths[point.ring] * 0.5;
-          const ringDepth = ringWidth * 0.52;
-          const projected = projectPoint(Math.cos(angle) * ringWidth, 0, Math.sin(angle) * ringDepth);
-          const x = projected.x + point.jitterX * 9 * scale;
-          const y = projected.y + point.jitterY * 5 * scale;
-          const frontBoost = Math.sin(angle) > 0 ? 0.18 : -0.06;
-          ctx.fillStyle = `rgba(245,250,255,${Math.max(0.1, point.alpha + frontBoost)})`;
-          ctx.beginPath();
-          ctx.arc(x, y, point.size * scale * projected.perspective, 0, Math.PI * 2);
-          ctx.fill();
+        const groundScale = baseRadius / treeRadius;
+        const fade = reduceMotion ? 1 : ease((treeTime - clearingArrival) / 1.15);
+        for (const point of groundParticles) {
+          const p = projectPoint(point.x * groundScale, -point.y * groundScale, point.z * groundScale);
+          const pulse = 0.76 + 0.24 * Math.sin(frame * 0.039 + point.x * 19 + point.z * 7);
+          const dot = Math.max(0.5, point.size * groundScale * p.perspective * 0.62);
+          ctx.fillStyle = `rgba(196,215,243,${fade * pulse * point.opacity})`;
+          ctx.fillRect(p.x, p.y, dot, dot);
         }
       }
 

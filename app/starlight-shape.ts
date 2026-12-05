@@ -3,7 +3,7 @@ const tau = Math.PI * 2;
 export const treeRadius = 2.34;
 export const treeBase = 0.16;
 export const treeLength = 5.73;
-export const heartHeight = 6.43;
+export const topperHeight = 6.37;
 
 function skirt(height: number) {
   const tier = height * 7.1;
@@ -22,9 +22,28 @@ export function ribbonPoint(height: number) {
   return { angle, radius, y: treeBase + height * treeLength - radius * 0.035 };
 }
 
-export function heartPoint(angle: number, fill: number): [number, number] {
-  const x = Math.pow(Math.sin(angle), 3);
-  const y = (13 * Math.cos(angle) - 5 * Math.cos(2 * angle)
-    - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) / 17;
-  return [x * fill * 0.56, (y * fill + 0.14) * 0.55];
+export function starPoint(angle: number, fill: number): [number, number] {
+  const step = Math.PI / 5;
+  const segment = Math.floor(angle / step);
+  const t = angle / step - segment;
+  const start = segment * step;
+  const end = start + step;
+  const a = segment % 2 === 0 ? 0.52 : 0.235;
+  const b = segment % 2 === 0 ? 0.235 : 0.52;
+  return [
+    fill * ((1 - t) * a * Math.sin(start) + t * b * Math.sin(end)),
+    fill * ((1 - t) * a * Math.cos(start) + t * b * Math.cos(end)),
+  ];
+}
+
+export function groundSparkle(random: () => number, strand: boolean) {
+  const t = random();
+  const angle = t * tau * (strand ? 2.55 : 1);
+  const radius = strand
+    ? 1.24 + t * 1.54 + (random() - 0.5) * 0.075
+    : 2.84 * Math.pow(random(), 0.72);
+  const size = strand ? 0.027 + random() * 0.047 : 0.019 + random() * 0.043;
+  const opacity = strand ? (0.22 + 0.41 * random()) * (1 - t * 0.53)
+    : (0.12 + 0.37 * random()) * (1 - Math.pow(radius / 2.86, 2));
+  return { x: Math.cos(angle) * radius, y: 0.025 + random() * 0.042, z: Math.sin(angle) * radius, size, opacity };
 }

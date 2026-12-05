@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { cometPoint, treeMotion, unit } from "./starlight-motion";
-import { boughRadius, heartHeight, heartPoint, ribbonPoint, treeBase, treeLength } from "./starlight-shape";
+import { boughRadius, ribbonPoint, starPoint, topperHeight, treeBase, treeLength } from "./starlight-shape";
 
 const TAU = Math.PI * 2;
 
@@ -97,7 +97,7 @@ function particleField(capacity: number, kind: number) {
         if (kind < .5) {
           tint = mix(vec3(.028, .19, .72), vec3(.81, .91, 1.), .39 + height * .18 + flare * .18);
         } else if (kind > 4.5) {
-          tint = kind < 5.5 ? vec3(.076, .30, 1.) : vec3(.09, .36, 1.);
+          tint = kind < 5.5 ? vec3(.076, .30, 1.) : vec3(.18, .49, 1.);
         }
         gl_FragColor = vec4(tint, light * opacity * alpha);
         #include <colorspace_fragment>
@@ -118,12 +118,12 @@ export function makeStarlightTree() {
   const dust = particleField(7300, 1);
   const halo = particleField(1000, 2);
   const comet = particleField(1, 3);
-  const heart = particleField(2400, 6);
+  const topper = particleField(1950, 6);
   const trace = particleField(1080, 4);
-  const fields = [tree, ribbon, dust, halo, comet, heart, trace];
+  const fields = [tree, ribbon, dust, halo, comet, topper, trace];
   treeParts.add(tree.points, ribbon.points, dust.points, halo.points, comet.points, trace.points);
-  group.add(treeParts, heart.points);
-  heart.points.position.y = heartHeight;
+  group.add(treeParts, topper.points);
+  topper.points.position.y = topperHeight;
 
   const capacity = tree.position.count;
   for (let i = 0; i < capacity; i++) {
@@ -151,13 +151,13 @@ export function makeStarlightTree() {
     ribbon.position.setXYZ(i, Math.cos(angle) * r, h, Math.sin(angle) * r);
     ribbon.style.setXYZ(i, .068 + random() * .066, random() * TAU, .34 + random() * .31);
   }
-  for (let i = 0; i < heart.position.count; i++) {
+  for (let i = 0; i < topper.position.count; i++) {
     const angle = random() * TAU;
-    const fill = i % 3 === 0 ? Math.sqrt(random()) : .74 + random() * .26;
-    const [x, y] = heartPoint(angle, fill);
-    const jitter = (random() - .5) * .035;
-    heart.position.setXYZ(i, x + jitter, y + (random() - .5) * .035, (random() - .5) * .16);
-    heart.style.setXYZ(i, .044 + random() * .056, random() * TAU, .30 + random() * .38);
+    const fill = i % 3 === 0 ? Math.sqrt(random()) : .83 + random() * .17;
+    const [x, y] = starPoint(angle, fill);
+    const jitter = (random() - .5) * .025;
+    topper.position.setXYZ(i, x + jitter, y + (random() - .5) * .025, (random() - .5) * .10);
+    topper.style.setXYZ(i, .043 + random() * .054, random() * TAU, .27 + random() * .39);
   }
   for (let i = 0; i < dust.position.count; i++) {
     const a = random() * TAU;
@@ -169,7 +169,7 @@ export function makeStarlightTree() {
   for (let i = 0; i < halo.position.count; i++) {
     const a = random() * TAU;
     const r = (i % 2 ? .80 : 1.26) + (random() - .5) * .11;
-    halo.position.setXYZ(i, Math.cos(a) * r, heartHeight + (random() - .5) * .09, Math.sin(a) * r);
+    halo.position.setXYZ(i, Math.cos(a) * r, topperHeight + (random() - .5) * .09, Math.sin(a) * r);
     halo.style.setXYZ(i, .055 + random() * .095, random() * 20, .45 + random() * .45);
   }
   for (let i = 0; i < trace.position.count; i++) {
@@ -193,15 +193,15 @@ export function makeStarlightTree() {
     render(seconds: number, rotation: number, still: boolean, view: THREE.Quaternion) {
       const t = treeMotion(seconds);
       treeParts.rotation.y = rotation;
-      heart.points.quaternion.copy(view);
+      topper.points.quaternion.copy(view);
       for (const field of fields) field.material.uniforms.time.value = still ? 1 : seconds;
       tree.points.visible = t.growth > 0;
       tree.material.uniforms.growth.value = t.growth;
       ribbon.points.visible = t.growth > 0;
       ribbon.material.uniforms.growth.value = t.growth;
-      heart.points.visible = t.topper > 0;
-      heart.points.scale.setScalar(.82 + .18 * t.topper);
-      heart.material.uniforms.opacity.value = t.topper;
+      topper.points.visible = t.topper > 0;
+      topper.points.scale.setScalar(.82 + .18 * t.topper);
+      topper.material.uniforms.opacity.value = t.topper;
       dust.points.visible = t.gathering > 0;
       dust.material.uniforms.opacity.value = t.gathering;
       dust.points.scale.set(1 + .25 * unit((seconds - 3.36) / 1.55), 1, 1 + .25 * unit((seconds - 3.36) / 1.55));
