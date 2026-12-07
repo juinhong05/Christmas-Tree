@@ -3,12 +3,23 @@ export const treeTip = 5.94;
 export const topperArrival = 8.05;
 export const treeComplete = 8.70;
 export const clearingArrival = topperArrival + 1.07;
+export const idleSpinSpeed = 0.11;
+const spinDrag = 2.3;
 
 export const unit = (value: number) => Math.max(0, Math.min(1, value));
 export const ease = (value: number) => {
   const t = unit(value);
   return t * t * (3 - 2 * t);
 };
+
+export function advanceSpin(speed: number, seconds: number) {
+  const excess = speed - idleSpinSpeed;
+  const decay = Math.exp(-spinDrag * seconds);
+  return {
+    angle: idleSpinSpeed * seconds + excess * (1 - decay) / spinDrag,
+    speed: idleSpinSpeed + excess * decay,
+  };
+}
 
 export function treeMotion(seconds: number) {
   return {

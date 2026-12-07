@@ -44,7 +44,7 @@ function makeSparkles(points: number[], sizes: number[], strengths: number[]) {
         vec2 centered = gl_PointCoord - 0.5;
         float dist = length(centered) * 2.;
         float aura = exp(-dist * 3.7) * (1. - smoothstep(.6, 1., dist));
-        float core = 1. - smoothstep(.10, .28, dist);
+        float core = 1. - smoothstep(.14, .35, dist);
         float twinkle = .76 + .24 * sin(phase + time * 2.5);
         vec3 tint = mix(vec3(.28, .36, .49), vec3(.86, .92, 1.), core);
         gl_FragColor = vec4(tint, (aura * .50 + core) * twinkle * fade * brightness);
@@ -60,7 +60,7 @@ function makeGroundSparks(random: () => number) {
   const positions: number[] = [];
   const sizes: number[] = [];
   const strengths: number[] = [];
-  for (let i = 0; i < 3200; i++) {
+  for (let i = 0; i < 4300; i++) {
     const { x, y, z, size, opacity } = groundSparkle(random, i % 5 < 2);
     positions.push(x, y, z);
     sizes.push(size);

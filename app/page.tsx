@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createAurora } from "./aurora";
-import { clearingArrival, cometPoint, ease, treeMotion, treeTip } from "./starlight-motion";
+import { advanceSpin, clearingArrival, cometPoint, ease, idleSpinSpeed, treeMotion, treeTip } from "./starlight-motion";
 import { boughRadius, groundSparkle, ribbonPoint, starPoint, topperHeight, treeBase, treeLength, treeRadius } from "./starlight-shape";
 import type { createWoodlandTree } from "./woodland-tree";
 
@@ -161,7 +161,7 @@ function drawStarlight(
       const angle = i * 2.39996;
       const seed = (i * 0.754877666) % 1;
       const [x, y] = starPoint(angle, i % 3 ? 0.83 + 0.17 * seed : Math.sqrt(seed));
-      const dot = Math.max(0.65, scale * (0.71 + seed * 0.81));
+      const dot = Math.max(0.55, scale * (0.60 + seed * 0.66));
       const flicker = 0.56 + 0.36 * Math.sin(i * 3 + shimmerTime * 2.8);
       ctx.fillStyle = `rgba(119,176,255,${motion.topper * flicker})`;
       ctx.fillRect(center.x + x * size, center.y - y * size, dot, dot);
@@ -304,16 +304,18 @@ export default function Home() {
     let height = 0;
     let rotation = 0;
     let pitch = 0;
-    let spinVelocity = 0.0032;
+    let spinVelocity = idleSpinSpeed;
     let pitchVelocity = 0;
     let isDragging = false;
+    let lastFrameAt = performance.now();
     let lastPointerX = 0;
     let lastPointerY = 0;
     let lastPointerTime = 0;
+    const dragSpinSensitivity = 0.008;
     const maxPitch = 0.86;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const treeParticles = createTreeParticles(7600);
-    const groundParticles = Array.from({ length: 2200 }, (_, i) => groundSparkle(Math.random, i % 5 < 2));
+    const groundParticles = Array.from({ length: 2800 }, (_, i) => groundSparkle(Math.random, i % 5 < 2));
     let snowParticles: SnowParticle[] = [];
     let aurora: ReturnType<typeof createAurora>;
 
@@ -356,9 +358,9 @@ export default function Home() {
       const deltaY = event.clientY - lastPointerY;
       const deltaTime = Math.max(16, now - lastPointerTime);
 
-      rotation += deltaX * 0.012;
+      rotation += deltaX * dragSpinSensitivity;
       pitch = clamp(pitch - deltaY * 0.009, 0, maxPitch);
-      spinVelocity = (deltaX / deltaTime) * 0.22;
+      spinVelocity = clamp(deltaX * dragSpinSensitivity * 1000 / deltaTime, -1, 1);
       pitchVelocity = (-deltaY / deltaTime) * 0.18;
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
@@ -370,6 +372,7 @@ export default function Home() {
         return;
       }
 
+      if (performance.now() - lastPointerTime > 90) spinVelocity = 0;
       isDragging = false;
       setDraggingClass(false);
       if (canvas.hasPointerCapture(event.pointerId)) {
@@ -385,14 +388,14 @@ export default function Home() {
     const rotateWithKeyboard = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        rotation -= 0.28;
-        spinVelocity = -0.025;
+        rotation -= 0.20;
+        spinVelocity = -0.48;
       }
 
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        rotation += 0.28;
-        spinVelocity = 0.025;
+        rotation += 0.20;
+        spinVelocity = 0.48;
       }
 
       if (event.key === "ArrowUp") {
@@ -409,12 +412,15 @@ export default function Home() {
     };
 
     const drawScene = (now = performance.now()) => {
+      const seconds = clamp((now - lastFrameAt) / 1000, 0, 0.067);
+      lastFrameAt = now;
       frame += reduceMotion ? 0 : 1;
       if (!reduceMotion) {
         if (!isDragging) {
-          rotation += spinVelocity;
+          const spin = advanceSpin(spinVelocity, seconds);
+          rotation += spin.angle;
+          spinVelocity = spin.speed;
           pitch = clamp(pitch + pitchVelocity, 0, maxPitch);
-          spinVelocity = spinVelocity * 0.985 + 0.0032 * 0.015;
           pitchVelocity *= 0.94;
         }
       }
@@ -501,7 +507,7 @@ export default function Home() {
         for (const point of groundParticles) {
           const p = projectPoint(point.x * groundScale, -point.y * groundScale, point.z * groundScale);
           const pulse = 0.76 + 0.24 * Math.sin(frame * 0.039 + point.x * 19 + point.z * 7);
-          const dot = Math.max(0.5, point.size * groundScale * p.perspective * 0.62);
+          const dot = Math.max(0.65, point.size * groundScale * p.perspective * 0.72);
           ctx.fillStyle = `rgba(196,215,243,${fade * pulse * point.opacity})`;
           ctx.fillRect(p.x, p.y, dot, dot);
         }

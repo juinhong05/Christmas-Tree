@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clearingArrival, cometPoint, topperArrival, treeComplete, treeMotion, treeTip } from "../app/starlight-motion.ts";
+import { advanceSpin, clearingArrival, cometPoint, idleSpinSpeed, topperArrival, treeComplete, treeMotion, treeTip } from "../app/starlight-motion.ts";
 import { boughRadius, groundSparkle, ribbonPoint, starPoint, topperHeight, treeRadius } from "../app/starlight-shape.ts";
+
+test("the slow spin and drag momentum are independent of frame rate", () => {
+  const simulate = (speed, frames) => {
+    let angle = 0;
+    for (let i = 0; i < frames; i++) {
+      const step = advanceSpin(speed, 1 / frames);
+      angle += step.angle;
+      speed = step.speed;
+    }
+    return { angle, speed };
+  };
+  assert.ok(simulate(idleSpinSpeed, 60).angle < 0.13);
+  const drag = simulate(1, 60);
+  assert.ok(drag.speed > idleSpinSpeed && drag.speed < 0.22);
+  assert.ok(Math.abs(drag.angle - simulate(1, 120).angle) < 0.000001);
+});
 
 test("the comet transitions smoothly from entry into the spiral", () => {
   const entry = cometPoint(0.93999);
@@ -42,7 +58,7 @@ test("the ribbon wraps multiple times and tapers to the tree tip", () => {
 test("the compact star alternates five points and five notches", () => {
   for (let i = 0; i < 10; i++) {
     const radius = Math.hypot(...starPoint(i * Math.PI / 5, 1));
-    assert.ok(Math.abs(radius - (i % 2 === 0 ? 0.36 : 0.163)) < 0.000001);
+    assert.ok(Math.abs(radius - (i % 2 === 0 ? 0.24 : 0.109)) < 0.000001);
   }
   const [, bottom] = starPoint(4 * Math.PI / 5, 1);
   assert.ok(Math.abs(topperHeight + bottom - treeTip) < 0.08);
@@ -66,7 +82,7 @@ test("loose ground sparkles remain visible beyond the tree and spiral", () => {
     return groundSparkle(() => draws.shift() ?? 0.5, false);
   };
   const outside = sample(0.8);
-  assert.ok(Math.hypot(outside.x, outside.z) > treeRadius * 1.7);
-  assert.ok(outside.opacity > 0.1);
+  assert.ok(Math.hypot(outside.x, outside.z) > treeRadius * 2.3);
+  assert.ok(outside.opacity > 0.20);
   assert.ok(sample(0.99).opacity < outside.opacity);
 });

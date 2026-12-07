@@ -3,9 +3,9 @@ const tau = Math.PI * 2;
 export const treeRadius = 2.34;
 export const treeBase = 0.16;
 export const treeLength = 5.73;
-export const topperHeight = 6.24;
-const starRadii = [0.36, 0.163];
-const groundScatterRadius = treeRadius * 2.08;
+export const topperHeight = 6.145;
+const starRadii = [0.24, 0.109];
+const groundScatterRadius = treeRadius * 2.7;
 
 function skirt(height: number) {
   const tier = height * 7.1;
@@ -43,10 +43,10 @@ export function groundSparkle(random: () => number, strand: boolean) {
   const t = random();
   const angle = t * tau * (strand ? 2.55 : 1);
   const radius = strand
-    ? 1.24 + t * 1.86 + (random() - 0.5) * 0.11
+    ? 1.50 + t * 3.20 + (random() - 0.5) * (0.16 + t * 0.14)
     : groundScatterRadius * Math.pow(random(), 0.63);
-  const size = strand ? 0.027 + random() * 0.047 : 0.023 + random() * 0.046;
-  const opacity = strand ? (0.22 + 0.41 * random()) * (1 - t * 0.53)
-    : (0.17 + 0.44 * random()) * (1 - Math.pow(radius / groundScatterRadius, 3));
+  const size = strand ? 0.034 + random() * 0.053 : 0.029 + random() * 0.051;
+  const opacity = strand ? (0.30 + 0.49 * random()) * (1 - t * 0.57)
+    : (0.24 + 0.50 * random()) * (1 - Math.pow(radius / groundScatterRadius, 4));
   return { x: Math.cos(angle) * radius, y: 0.025 + random() * 0.042, z: Math.sin(angle) * radius, size, opacity };
 }

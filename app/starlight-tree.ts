@@ -155,9 +155,9 @@ export function makeStarlightTree() {
     const angle = random() * TAU;
     const fill = i % 3 === 0 ? Math.sqrt(random()) : .83 + random() * .17;
     const [x, y] = starPoint(angle, fill);
-    const jitter = (random() - .5) * .025;
-    topper.position.setXYZ(i, x + jitter, y + (random() - .5) * .025, (random() - .5) * .10);
-    topper.style.setXYZ(i, .043 + random() * .054, random() * TAU, .27 + random() * .39);
+    const jitter = (random() - .5) * .019;
+    topper.position.setXYZ(i, x + jitter, y + (random() - .5) * .019, (random() - .5) * .075);
+    topper.style.setXYZ(i, .034 + random() * .043, random() * TAU, .27 + random() * .39);
   }
   for (let i = 0; i < dust.position.count; i++) {
     const a = random() * TAU;
